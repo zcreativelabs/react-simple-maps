@@ -1,6 +1,30 @@
 
 # Changelog
 
+## v5.0.5 2026-09-12
+
+- Updated the version badge in the README. No code changes.
+
+## v5.0.4 2026-09-12
+
+- Fixed the default stroke width of `Sphere` not matching `Graticule`. `Sphere` no longer
+  sets `strokeWidth={0.5}` by default, so both use the SVG default of `1`. To keep the
+  previous look, pass `strokeWidth={0.5}` to `Sphere`.
+- Removed the explicit `strokeWidth` from `SphereProps`. It is still accepted through
+  the inherited SVG path props.
+- Set the package `homepage` to https://www.react-simple-maps.io/ and updated the README.
+
+## v5.0.3 2026-09-07
+
+- Fixed `ZoomableGroup` / `useZoomPan` rendering at the origin on the first render and
+  then jumping to the given `center` and `zoom`. The initial position is now computed
+  from `center` and `zoom`, so the map mounts in the right place.
+
+## v5.0.2 2026-09-06
+
+- Added `geoAlbers`, `geoAlbersUsa` and `geoNaturalEarth1` to the `ProjectionName` type,
+  so they can be passed as `ComposableMap`'s `projection` without a type error.
+
 ## v5.0.1 2026-09-05
 
 - Fixed `ComposableMap` rendering `width`/`height` as svg attributes, which made maps
