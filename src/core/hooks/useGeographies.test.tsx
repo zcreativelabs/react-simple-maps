@@ -1,5 +1,5 @@
 import React from "react"
-import { renderHook, waitFor } from "@testing-library/react"
+import { renderHook, waitFor, act } from "@testing-library/react"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import useGeographies from "./useGeographies"
 import { MapProvider } from "../components/MapProvider"
@@ -250,6 +250,48 @@ describe("useGeographies", () => {
       expect(result.current.geographies).toEqual([])
 
       consoleSpy.mockRestore()
+    })
+
+    it("ignores a slower stale response after the URL changes", async () => {
+      const slowUrl = "https://example.com/slow.json"
+      const fastUrl = "https://example.com/fast.json"
+      const staleCollection = {
+        ...mockFeatureCollection,
+        features: [mockFeatureCollection.features[0]],
+      }
+
+      let resolveSlow!: (value: unknown) => void
+      const fetchMock = vi.fn((url: string) =>
+        url === slowUrl
+          ? new Promise((resolve) => {
+              resolveSlow = resolve
+            })
+          : Promise.resolve({
+              ok: true,
+              json: () => Promise.resolve(mockFeatureCollection),
+            })
+      )
+      vi.stubGlobal("fetch", fetchMock)
+
+      const { result, rerender } = renderHook(
+        ({ url }) => useGeographies({ geography: url }),
+        { wrapper, initialProps: { url: slowUrl } }
+      )
+
+      rerender({ url: fastUrl })
+
+      await waitFor(() => {
+        expect(result.current.geographies).toHaveLength(2)
+      })
+
+      await act(async () => {
+        resolveSlow({
+          ok: true,
+          json: () => Promise.resolve(staleCollection),
+        })
+      })
+
+      expect(result.current.geographies).toHaveLength(2)
     })
 
     it("does not refetch when rerendered with the same URL", async () => {

@@ -27,7 +27,8 @@
     "dist"
   ],
   "scripts": {
-    "build": "rollup -c && npm run build:types",
+    "build": "npm run clean && rollup -c && npm run build:types",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "build:types": "tsc -p tsconfig.build.json",
     "watch": "rollup -cw",
     "test": "vitest",

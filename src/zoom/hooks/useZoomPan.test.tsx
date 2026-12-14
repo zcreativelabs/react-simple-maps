@@ -363,6 +363,46 @@ describe("useZoomPan", () => {
       expect(moveProps.zoom).not.toBe(1)
     })
 
+    it("zooms on a trackpad pinch (wheel event with ctrlKey)", () => {
+      const onMove = vi.fn()
+      const { getMapNode } = renderZoomPan({ onMove })
+
+      act(() => {
+        getMapNode().dispatchEvent(
+          new WheelEvent("wheel", {
+            bubbles: true,
+            cancelable: true,
+            ctrlKey: true,
+            deltaY: -10,
+            clientX: 480,
+            clientY: 300,
+          })
+        )
+      })
+
+      expect(onMove).toHaveBeenCalled()
+      expect(onMove.mock.calls[0][0].zoom).toBeGreaterThan(1)
+    })
+
+    it("ignores ctrl+mousedown by default", () => {
+      const onMoveStart = vi.fn()
+      const { getMapNode } = renderZoomPan({ onMoveStart })
+
+      act(() => {
+        getMapNode().dispatchEvent(
+          new MouseEvent("mousedown", {
+            bubbles: true,
+            cancelable: true,
+            ctrlKey: true,
+            clientX: 480,
+            clientY: 300,
+          })
+        )
+      })
+
+      expect(onMoveStart).not.toHaveBeenCalled()
+    })
+
     it("respects a custom filterZoomEvent that rejects all gestures", () => {
       const filterZoomEvent = vi.fn(() => false)
       const onMove = vi.fn()

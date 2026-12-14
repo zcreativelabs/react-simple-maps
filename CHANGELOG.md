@@ -1,6 +1,20 @@
 
 # Changelog
 
+## v5.0.6 Unreleased
+
+- Fixed importing the library from a Next.js server component failing with
+  `createContext is not a function`. The ESM and CJS builds now start with a
+  `"use client"` directive.
+- Fixed trackpad pinch-to-zoom in `ZoomableGroup` / `useZoomPan`. Pinch gestures arrive as
+  wheel events with `ctrlKey` set, which the default filter rejected. The default filter
+  now matches d3-zoom's own: ctrl is only rejected for non-wheel events. A custom
+  `filterZoomEvent` is unaffected.
+- Fixed a race in `useGeographies` where a slower response for a previous `geography` URL
+  could overwrite the newer one.
+- The build now cleans `dist` first, so the published package no longer ships unused
+  chunks from earlier builds.
+
 ## v5.0.5 2026-09-12
 
 - Updated the version badge in the README. No code changes.

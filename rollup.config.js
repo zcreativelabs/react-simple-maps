@@ -21,8 +21,14 @@ const sharedPlugins = () => [
   typescript({ tsconfig: "./tsconfig.json" }),
   resolve(),
   commonjs(),
-  terser({}),
+  // directives: false keeps terser from stripping the "use client" banner.
+  terser({ compress: { directives: false } }),
 ]
+
+// Every component and hook uses React context or hooks, so the whole library
+// is client-only. Rollup strips module-level directives from the source, so the
+// directive is added back as a banner on every output chunk.
+const banner = '"use client";'
 
 const umdGlobals = {
   react: "React",
@@ -53,6 +59,7 @@ export default [
       format: "es",
       entryFileNames: "[name].es.js",
       chunkFileNames: "shared/[hash].es.js",
+      banner,
       sourcemap: true,
     },
     plugins: sharedPlugins(),
@@ -65,6 +72,7 @@ export default [
       {
         file: `dist/${name}.cjs.js`,
         format: "cjs",
+        banner,
         sourcemap: true,
       },
       {

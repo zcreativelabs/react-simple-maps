@@ -32,9 +32,13 @@ export default function useGeographies({
 
     if (!geography) return
 
+    // Set by the cleanup when geography or parseGeographies changes (or on
+    // unmount), so a slower earlier response can't overwrite a newer one.
+    let ignore = false
+
     if (isString(geography)) {
       fetchGeographies(geography).then((geos) => {
-        if (geos) {
+        if (geos && !ignore) {
           setOutput({
             geographies: getFeatures(geos, parseGeographies),
             mesh: getMesh(geos),
@@ -46,6 +50,10 @@ export default function useGeographies({
         geographies: getFeatures(geography, parseGeographies),
         mesh: getMesh(geography),
       })
+    }
+
+    return () => {
+      ignore = true
     }
     // geography is intentionally omitted: it is compared by content via
     // geographyKey below, since callers routinely pass a fresh array or

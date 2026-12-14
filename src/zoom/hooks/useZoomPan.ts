@@ -152,8 +152,12 @@ export default function useZoomPan({
       if (filterZoomEventRef.current) {
         return filterZoomEventRef.current(d3Event)
       }
+      if (!d3Event) return false
+      // Matches d3-zoom's default filter. Trackpad pinch gestures arrive as
+      // wheel events with ctrlKey set, so ctrlKey is only rejected for
+      // non-wheel events (e.g. ctrl+click).
       const mouseEvent = d3Event as MouseEvent
-      return d3Event ? !mouseEvent.ctrlKey && !mouseEvent.button : false
+      return (!mouseEvent.ctrlKey || d3Event.type === "wheel") && !mouseEvent.button
     }
 
     const zoomBehavior = d3Zoom<SVGGElement, unknown>()
