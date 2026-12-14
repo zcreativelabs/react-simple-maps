@@ -1,7 +1,7 @@
 
 # Changelog
 
-## v5.0.6 Unreleased
+## v5.0.6 2026-12-15
 
 - Fixed importing the library from a Next.js server component failing with
   `createContext is not a function`. The ESM and CJS builds now start with a
