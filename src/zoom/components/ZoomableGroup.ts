@@ -4,6 +4,25 @@ import { ZoomPanProvider } from "./ZoomPanProvider"
 import useZoomPan from "../hooks/useZoomPan"
 import type { ZoomableGroupProps } from "../types"
 
+/**
+ * Adds mouse, wheel, touch and trackpad zoom and pan to its children. Place
+ * it inside `ComposableMap`, around the content that should move.
+ *
+ * Renders an outer `<g>` with a transparent rect covering the map, which
+ * receives gestures, and an inner `<g className="rsm-zoomable-group">`,
+ * which holds the transformed children and receives the forwarded ref.
+ * Children can read the current transform with `useZoomPanContext()`.
+ *
+ * Changing `center` or `zoom` moves the map without firing the move
+ * callbacks, so it is safe to set them from `onMoveEnd`.
+ *
+ * @example
+ * <ComposableMap>
+ *   <ZoomableGroup center={[0, 20]} zoom={2} maxZoom={12}>
+ *     <Geographies geography="/world-110m.json">…</Geographies>
+ *   </ZoomableGroup>
+ * </ComposableMap>
+ */
 const ZoomableGroup = forwardRef<SVGGElement, ZoomableGroupProps>(
   (
     {

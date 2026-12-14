@@ -16,6 +16,17 @@ interface GeographiesOutput {
   mesh?: { outline: MultiLineString; borders: MultiLineString } | null
 }
 
+/**
+ * Loads geographic data and returns it ready to render. This is the hook
+ * behind `Geographies`; use it to render features without the wrapping `<g>`
+ * or to read them for other purposes.
+ *
+ * URLs are fetched on the client only, so `geographies` is empty during
+ * server rendering and until the request completes. A failed fetch is logged
+ * to the console and leaves the previous result in place (empty on first load).
+ *
+ * @throws If called outside `ComposableMap` or `MapProvider`.
+ */
 export default function useGeographies({
   geography,
   parseGeographies,

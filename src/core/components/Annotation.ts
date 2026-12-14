@@ -3,6 +3,16 @@ import { useMapContext } from "./MapProvider"
 import { createConnectorPath } from "../utils"
 import type { AnnotationProps } from "../types"
 
+/**
+ * Places a label at an offset (`dx`, `dy`) from a geographic point and draws
+ * a connector from the label back to the point. Renders nothing if the
+ * projection can't project the point.
+ *
+ * @example
+ * <Annotation subject={[2.35, 48.86]} dx={-40} dy={-30} connectorProps={{ stroke: "#666" }}>
+ *   <text textAnchor="end" alignmentBaseline="middle">Paris</text>
+ * </Annotation>
+ */
 const Annotation = forwardRef<SVGGElement, AnnotationProps>(
   (
     {

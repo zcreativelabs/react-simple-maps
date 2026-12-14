@@ -3,7 +3,7 @@ import { geoGraticule } from "d3-geo"
 import { useMapContext } from "./MapProvider"
 import type { GraticuleProps } from "../types"
 
-const Graticule = forwardRef<SVGPathElement, GraticuleProps>(
+const GraticuleBase = forwardRef<SVGPathElement, GraticuleProps>(
   (
     {
       fill = "transparent",
@@ -26,6 +26,12 @@ const Graticule = forwardRef<SVGPathElement, GraticuleProps>(
   }
 )
 
-Graticule.displayName = "Graticule"
+GraticuleBase.displayName = "Graticule"
 
-export default memo(Graticule)
+/**
+ * Draws a grid of meridians and parallels as a single `<path>`, every
+ * 10 degrees by default (see `step`). Memoized.
+ */
+const Graticule = memo(GraticuleBase)
+
+export default Graticule

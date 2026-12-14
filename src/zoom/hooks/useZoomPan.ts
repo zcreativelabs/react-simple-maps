@@ -34,6 +34,20 @@ function getPositionForCenter(
   return { x: width / 2 - x, y: height / 2 - y, k: zoom }
 }
 
+/**
+ * Low-level zoom and pan behavior built on d3-zoom. This is the hook behind
+ * `ZoomableGroup`; use it to build a custom zoomable component.
+ *
+ * Attach the returned `mapRef` to the element that should receive gestures,
+ * and apply `transformString` as the `transform` of the content to move.
+ * Wrap that content in `ZoomPanProvider` if it uses `useZoomPanContext()`.
+ *
+ * Callbacks may be new inline functions on every render without rebinding
+ * the zoom behavior. Changing `center` or `zoom` moves the map without
+ * firing the callbacks.
+ *
+ * @throws If called outside `ComposableMap` or `MapProvider`.
+ */
 export default function useZoomPan({
   center = [0, 0],
   filterZoomEvent,

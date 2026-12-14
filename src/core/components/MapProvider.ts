@@ -21,6 +21,10 @@ function isConicProjection(
   return "parallels" in proj
 }
 
+/**
+ * React context holding the map's size, projection and path generator.
+ * Prefer `useMapContext()`, which throws a clear error outside a map.
+ */
 export const MapContext = createContext<MapContextType | undefined>(undefined)
 
 interface MakeProjectionProps {
@@ -68,6 +72,13 @@ interface MapProviderProps {
   children?: ReactNode
 }
 
+/**
+ * Creates a projection and provides it to map components, without rendering
+ * any element itself. `ComposableMap` uses it internally; use it directly only
+ * to render map components inside an `<svg>` you manage yourself. Accepts the
+ * same `width`, `height`, `projection` and `projectionConfig` props as
+ * `ComposableMap`.
+ */
 const MapProvider = ({
   width = 800,
   height = 600,
@@ -117,6 +128,13 @@ const MapProvider = ({
   return React.createElement(MapContext.Provider, { value }, children)
 }
 
+/**
+ * Returns the current map's `width`, `height`, `projection` and `path`.
+ * Use it to build custom map components, e.g. project a point with
+ * `projection([lon, lat])`.
+ *
+ * @throws If called outside `ComposableMap` or `MapProvider`.
+ */
 const useMapContext = (): MapContextType => {
   const context = useContext(MapContext)
   if (!context) {

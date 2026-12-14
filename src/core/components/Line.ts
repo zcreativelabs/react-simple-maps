@@ -2,6 +2,14 @@ import React, { forwardRef } from "react"
 import { useMapContext } from "./MapProvider"
 import type { LineProps } from "../types"
 
+/**
+ * Draws a line between geographic points as a `<path>`. Segments follow
+ * great circles, so long lines curve on most projections. Use `from`/`to`
+ * for one segment or `coordinates` for several.
+ *
+ * @example
+ * <Line from={[2.35, 48.86]} to={[-74.01, 40.71]} stroke="#f00" strokeWidth={2} />
+ */
 const Line = forwardRef<SVGPathElement, LineProps>(
   (
     {

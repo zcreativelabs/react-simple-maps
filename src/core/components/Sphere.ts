@@ -2,7 +2,7 @@ import React, { Fragment, memo, useMemo, forwardRef } from "react"
 import { useMapContext } from "./MapProvider"
 import type { SphereProps } from "../types"
 
-const Sphere = forwardRef<SVGPathElement, SphereProps>(
+const SphereBase = forwardRef<SVGPathElement, SphereProps>(
   (
     {
       id = "rsm-sphere",
@@ -41,6 +41,17 @@ const Sphere = forwardRef<SVGPathElement, SphereProps>(
   }
 )
 
-Sphere.displayName = "Sphere"
+SphereBase.displayName = "Sphere"
 
-export default memo(Sphere)
+/**
+ * Draws the outline of the whole globe under the current projection, e.g.
+ * as an ocean background (`fill`) or a frame (`stroke`). Ignores pointer
+ * events.
+ *
+ * Also renders a `<clipPath>` with the sphere's shape, whose id is the `id`
+ * prop (default `"rsm-sphere"`). Reference it to clip other content to the
+ * globe. Memoized.
+ */
+const Sphere = memo(SphereBase)
+
+export default Sphere

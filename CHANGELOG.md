@@ -14,6 +14,8 @@
   could overwrite the newer one.
 - The build now cleans `dist` first, so the published package no longer ships unused
   chunks from earlier builds.
+- Added TSDoc descriptions, defaults and examples to all components, hooks and prop
+  types, so editors show them on hover.
 
 ## v5.0.5 2026-09-12
 
