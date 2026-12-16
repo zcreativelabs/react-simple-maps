@@ -1,7 +1,7 @@
 
 # Changelog
 
-## Unreleased
+## v5.1.0 2026-12-16
 
 - `useGeographies` / `Geographies` no longer download a URL again when
   `parseGeographies` is a new function on every render. Only the parse runs again.
