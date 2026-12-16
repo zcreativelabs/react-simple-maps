@@ -8,15 +8,18 @@ import { useZoomPanContext } from "./ZoomPanProvider"
 
 const mockProjection = geoMercator().scale(100).translate([480, 300])
 
-const ZoomableGroupWithContext = (
-  props: React.ComponentProps<typeof ZoomableGroup>
-) => (
+// forwardRef so the ref reaches the component on React 18, where `ref` is
+// not passed through props like it is on React 19.
+const ZoomableGroupWithContext = React.forwardRef<
+  React.ComponentRef<typeof ZoomableGroup>,
+  React.ComponentPropsWithoutRef<typeof ZoomableGroup>
+>((props, ref) => (
   <svg width={960} height={600}>
     <MapProvider projection={mockProjection} width={960} height={600}>
-      <ZoomableGroup {...props} />
+      <ZoomableGroup {...props} ref={ref} />
     </MapProvider>
   </svg>
-)
+))
 
 describe("ZoomableGroup", () => {
   it("renders group elements", () => {

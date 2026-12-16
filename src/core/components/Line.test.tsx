@@ -7,13 +7,18 @@ import { geoMercator } from "d3-geo"
 
 const mockProjection = geoMercator().scale(100).translate([0, 0])
 
-const LineWithContext = (props: React.ComponentProps<typeof Line>) => (
+// forwardRef so the ref reaches the component on React 18, where `ref` is
+// not passed through props like it is on React 19.
+const LineWithContext = React.forwardRef<
+  React.ComponentRef<typeof Line>,
+  React.ComponentPropsWithoutRef<typeof Line>
+>((props, ref) => (
   <svg>
     <MapProvider projection={mockProjection} width={960} height={600}>
-      <Line {...props} />
+      <Line {...props} ref={ref} />
     </MapProvider>
   </svg>
-)
+))
 
 describe("Line", () => {
   it("renders a path element", () => {

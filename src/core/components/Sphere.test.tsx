@@ -7,13 +7,18 @@ import { geoMercator } from "d3-geo"
 
 const mockProjection = geoMercator().scale(100).translate([0, 0])
 
-const SphereWithContext = (props: React.ComponentProps<typeof Sphere>) => (
+// forwardRef so the ref reaches the component on React 18, where `ref` is
+// not passed through props like it is on React 19.
+const SphereWithContext = React.forwardRef<
+  React.ComponentRef<typeof Sphere>,
+  React.ComponentPropsWithoutRef<typeof Sphere>
+>((props, ref) => (
   <svg>
     <MapProvider projection={mockProjection} width={960} height={600}>
-      <Sphere {...props} />
+      <Sphere {...props} ref={ref} />
     </MapProvider>
   </svg>
-)
+))
 
 describe("Sphere", () => {
   it("renders a path element", () => {
