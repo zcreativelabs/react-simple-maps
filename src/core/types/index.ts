@@ -167,8 +167,10 @@ export interface GeographiesProps extends Omit<
    * `FeatureCollection`, or an array of GeoJSON features. For TopoJSON, only
    * the first entry in `objects` is used.
    *
-   * Objects and arrays are compared by content, so passing a new literal on
-   * every render does not trigger a reload.
+   * Objects are used on the first render, including on the server. They are
+   * compared one level deep, so a new `[a, b]` or `{ type, features }`
+   * literal on every render is not parsed again. Data rebuilt deeply on every
+   * render is; keep it in a module-level constant or `useMemo` instead.
    */
   geography: string | GeoJsonObject | GeoJsonObject[]
   /**
@@ -189,9 +191,10 @@ export interface GeographiesProps extends Omit<
   }) => ReactNode
   /**
    * Transforms the feature list before rendering, e.g. to filter out
-   * Antarctica or merge in data. Pass a stable reference (module-level
-   * function or `useCallback`): a new function on every render re-runs the
-   * parse, and refetches when `geography` is a URL.
+   * Antarctica or merge in data. Runs during render, so it must not have side
+   * effects. A new function on every render re-runs the parse (never the
+   * fetch), so for large data pass a stable reference: a module-level
+   * function or `useCallback`.
    */
   parseGeographies?: (features: Feature<Geometry>[]) => Feature<Geometry>[]
   /** Added to the `<g>` after the built-in `rsm-geographies` class. */
@@ -350,7 +353,7 @@ export interface AnnotationProps extends Omit<
 export interface UseGeographiesProps {
   /** Same as `GeographiesProps.geography`. */
   geography: string | GeoJsonObject | GeoJsonObject[]
-  /** Same as `GeographiesProps.parseGeographies`. Pass a stable reference. */
+  /** Same as `GeographiesProps.parseGeographies`. */
   parseGeographies?: (features: Feature<Geometry>[]) => Feature<Geometry>[]
 }
 

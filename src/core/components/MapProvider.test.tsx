@@ -1,9 +1,10 @@
 import React from "react"
 import { render } from "@testing-library/react"
-import { describe, it, expect } from "vitest"
+import { describe, it, expect, vi } from "vitest"
 import { MapProvider, useMapContext } from "./MapProvider"
+import * as d3Geo from "d3-geo"
 import { geoMercator, geoEqualEarth } from "d3-geo"
-import type { MapContextType } from "../types"
+import type { MapContextType, ProjectionName } from "../types"
 
 describe("MapProvider", () => {
   it("provides context to children", () => {
@@ -256,5 +257,55 @@ describe("MapProvider", () => {
       expect(capturedContext?.projection).toBeDefined()
       expect((capturedContext?.projection as any).parallels).toBeUndefined()
     })
+  })
+
+  describe("named projections", () => {
+    const names: ProjectionName[] = [
+      "geoAlbers",
+      "geoAlbersUsa",
+      "geoAzimuthalEqualArea",
+      "geoAzimuthalEquidistant",
+      "geoConicConformal",
+      "geoConicEqualArea",
+      "geoConicEquidistant",
+      "geoEqualEarth",
+      "geoEquirectangular",
+      "geoGnomonic",
+      "geoMercator",
+      "geoNaturalEarth1",
+      "geoOrthographic",
+      "geoStereographic",
+      "geoTransverseMercator",
+    ]
+
+    it.each(names)("creates %s with the same defaults as d3-geo", (name) => {
+      let ctx: MapContextType | undefined
+      const Capture = () => {
+        ctx = useMapContext()
+        return null
+      }
+      render(
+        <MapProvider projection={name}>
+          <Capture />
+        </MapProvider>
+      )
+
+      const reference = (d3Geo[name] as () => d3Geo.GeoProjection)()
+      expect(ctx?.projection.scale()).toBe(reference.scale())
+      expect(ctx?.projection.translate()).toEqual([400, 300])
+    })
+
+    it.each(["geoNotAProjection", "toString"])(
+      "throws a clear error for the unknown name %s",
+      (name) => {
+        const consoleSpy = vi
+          .spyOn(console, "error")
+          .mockImplementation(() => {})
+        expect(() =>
+          render(<MapProvider projection={name as ProjectionName} />)
+        ).toThrow(`react-simple-maps: unknown projection "${name}"`)
+        consoleSpy.mockRestore()
+      }
+    )
   })
 })

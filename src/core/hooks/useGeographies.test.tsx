@@ -1,4 +1,5 @@
 import React from "react"
+import { renderToString } from "react-dom/server"
 import { renderHook, waitFor, act } from "@testing-library/react"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import useGeographies from "./useGeographies"
@@ -36,8 +37,11 @@ const mockFeatureCollection = {
   ],
 }
 
+// Created once so the projection (and path) stay the same across rerenders.
+const projection = geoMercator()
+
 const wrapper = ({ children }: { children: React.ReactNode }) => (
-  <MapProvider projection={geoMercator()} width={960} height={600}>
+  <MapProvider projection={projection} width={960} height={600}>
     {children}
   </MapProvider>
 )
@@ -144,6 +148,87 @@ describe("useGeographies", () => {
     const secondResult = result.current.geographies
 
     expect(firstResult).toEqual(secondResult)
+  })
+
+  it("returns object data on the first render, including on the server", () => {
+    const Paths = () => {
+      const { geographies } = useGeographies({
+        geography: mockFeatureCollection as any,
+      })
+      return (
+        <svg>
+          {geographies.map((geo) => (
+            <path key={geo.rsmKey} d={geo.svgPath ?? undefined} />
+          ))}
+        </svg>
+      )
+    }
+
+    const html = renderToString(
+      <MapProvider projection={geoMercator()} width={960} height={600}>
+        <Paths />
+      </MapProvider>
+    )
+
+    expect(html.match(/<path /g)).toHaveLength(2)
+  })
+
+  it("does not re-parse when passed a fresh but shallowly equal literal", () => {
+    const parse = vi.fn((features: Feature<Geometry>[]) => features)
+    const features = mockFeatureCollection.features
+
+    const { result, rerender } = renderHook(
+      () =>
+        useGeographies({
+          // A new object (and array) literal on every render, as in JSX.
+          geography: { type: "FeatureCollection", features } as any,
+          parseGeographies: parse,
+        }),
+      { wrapper }
+    )
+    const first = result.current.geographies
+
+    rerender()
+    rerender()
+
+    expect(parse).toHaveBeenCalledTimes(1)
+    expect(result.current.geographies).toBe(first)
+  })
+
+  it("does not re-parse a fresh array literal with the same elements", () => {
+    const parse = vi.fn((features: Feature<Geometry>[]) => features)
+    const [poly, point] = mockFeatureCollection.features
+
+    const { rerender } = renderHook(
+      () =>
+        useGeographies({
+          geography: [poly, point] as any,
+          parseGeographies: parse,
+        }),
+      { wrapper }
+    )
+
+    rerender()
+    rerender()
+
+    expect(parse).toHaveBeenCalledTimes(1)
+  })
+
+  it("re-parses when the geography object changes", () => {
+    const { result, rerender } = renderHook(
+      ({ geo }) => useGeographies({ geography: geo }),
+      { wrapper, initialProps: { geo: mockFeatureCollection as any } }
+    )
+    expect(result.current.geographies).toHaveLength(2)
+
+    rerender({
+      geo: {
+        ...mockFeatureCollection,
+        features: [mockFeatureCollection.features[0]],
+      } as any,
+    })
+
+    expect(result.current.geographies).toHaveLength(1)
   })
 
   describe("fetching geography from a URL", () => {
@@ -292,6 +377,92 @@ describe("useGeographies", () => {
       })
 
       expect(result.current.geographies).toHaveLength(2)
+    })
+
+    it("does not refetch when parseGeographies is a new function on every render", async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve(mockFeatureCollection),
+      })
+      vi.stubGlobal("fetch", fetchMock)
+
+      const { result, rerender } = renderHook(
+        () =>
+          useGeographies({
+            geography: geoUrl,
+            parseGeographies: (features) =>
+              features.filter((f) => f.geometry.type === "Polygon"),
+          }),
+        { wrapper }
+      )
+
+      await waitFor(() => {
+        expect(result.current.geographies).toHaveLength(1)
+      })
+
+      rerender()
+      rerender()
+
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(result.current.geographies).toHaveLength(1)
+    })
+
+    it("keeps the previous result when a new URL fails to load", async () => {
+      const badUrl = "https://example.com/missing.json"
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string) =>
+          Promise.resolve(
+            url === badUrl
+              ? { ok: false, statusText: "Not Found" }
+              : { ok: true, json: () => Promise.resolve(mockFeatureCollection) }
+          )
+        )
+      )
+      const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {})
+
+      const { result, rerender } = renderHook(
+        ({ url }) => useGeographies({ geography: url }),
+        { wrapper, initialProps: { url: geoUrl } }
+      )
+      await waitFor(() => {
+        expect(result.current.geographies).toHaveLength(2)
+      })
+
+      rerender({ url: badUrl })
+      await waitFor(() => {
+        expect(consoleSpy).toHaveBeenCalled()
+      })
+
+      expect(result.current.geographies).toHaveLength(2)
+      consoleSpy.mockRestore()
+    })
+
+    it("shows object data immediately after switching from a URL", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: () => Promise.resolve(mockFeatureCollection),
+        })
+      )
+
+      const { result, rerender } = renderHook(
+        ({ geo }) => useGeographies({ geography: geo }),
+        { wrapper, initialProps: { geo: geoUrl as any } }
+      )
+      await waitFor(() => {
+        expect(result.current.geographies).toHaveLength(2)
+      })
+
+      rerender({
+        geo: {
+          ...mockFeatureCollection,
+          features: [mockFeatureCollection.features[0]],
+        } as any,
+      })
+
+      expect(result.current.geographies).toHaveLength(1)
     })
 
     it("does not refetch when rerendered with the same URL", async () => {

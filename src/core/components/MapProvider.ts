@@ -1,19 +1,47 @@
-import React, {
-  createContext,
-  useMemo,
-  useCallback,
-  useContext,
-  ReactNode,
-} from "react"
-import * as d3Geo from "d3-geo"
+import React, { createContext, useMemo, useContext, ReactNode } from "react"
+import {
+  geoPath,
+  geoAlbers,
+  geoAlbersUsa,
+  geoAzimuthalEqualArea,
+  geoAzimuthalEquidistant,
+  geoConicConformal,
+  geoConicEqualArea,
+  geoConicEquidistant,
+  geoEqualEarth,
+  geoEquirectangular,
+  geoGnomonic,
+  geoMercator,
+  geoNaturalEarth1,
+  geoOrthographic,
+  geoStereographic,
+  geoTransverseMercator,
+} from "d3-geo"
 import type { GeoProjection, GeoConicProjection } from "d3-geo"
 import type { MapContextType, ProjectionName, ProjectionConfig } from "../types"
 
-const { geoPath, ...projections } = d3Geo
-const projectionFactories = projections as Record<
+// Named imports (instead of `import * as d3Geo`) let bundlers drop the parts of
+// d3-geo the library doesn't use.
+const projectionFactories: Record<
   ProjectionName,
   () => GeoProjection | GeoConicProjection
->
+> = {
+  geoAlbers,
+  geoAlbersUsa,
+  geoAzimuthalEqualArea,
+  geoAzimuthalEquidistant,
+  geoConicConformal,
+  geoConicEqualArea,
+  geoConicEquidistant,
+  geoEqualEarth,
+  geoEquirectangular,
+  geoGnomonic,
+  geoMercator,
+  geoNaturalEarth1,
+  geoOrthographic,
+  geoStereographic,
+  geoTransverseMercator,
+}
 
 function isConicProjection(
   proj: GeoProjection | GeoConicProjection
@@ -43,6 +71,15 @@ const makeProjection = ({
   const isFunc = typeof projection === "function"
 
   if (isFunc) return projection
+
+  // Own-property check, so names like "toString" are rejected too.
+  if (!Object.prototype.hasOwnProperty.call(projectionFactories, projection)) {
+    throw new Error(
+      `react-simple-maps: unknown projection "${projection}". Use one of ` +
+        `${Object.keys(projectionFactories).join(", ")}, or pass a d3-geo ` +
+        `projection function.`
+    )
+  }
 
   const proj = projectionFactories[projection]().translate([
     width / 2,
@@ -114,16 +151,14 @@ const MapProvider = ({
     })
   }, [width, height, projection, cx, cy, rx, ry, rz, p1, p2, s])
 
-  const proj = useCallback(projMemo, [projMemo])
-
   const value: MapContextType = useMemo(() => {
     return {
       width,
       height,
-      projection: proj,
-      path: geoPath().projection(proj),
+      projection: projMemo,
+      path: geoPath().projection(projMemo),
     }
-  }, [width, height, proj])
+  }, [width, height, projMemo])
 
   return React.createElement(MapContext.Provider, { value }, children)
 }

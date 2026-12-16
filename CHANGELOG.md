@@ -3,6 +3,26 @@
 
 ## Unreleased
 
+- `useGeographies` / `Geographies` no longer download a URL again when
+  `parseGeographies` is a new function on every render. Only the parse runs again.
+- GeoJSON or TopoJSON passed as an object is now rendered on the first render,
+  including during server rendering, instead of after an effect.
+- Removed the `JSON.stringify` of `geography` on every render. Objects and arrays
+  are now compared one level deep, so new `[a, b]` or `{ type, features }`
+  literals are still not parsed again; data rebuilt deeply on every render is.
+- `parseGeographies` now runs during render, so it must not have side effects.
+- Smaller bundles: `d3-geo` is now imported by name, so bundlers can drop the
+  parts the library doesn't use. A test app using `ComposableMap`, `Geographies`
+  and `Geography` shrank by about 8.7 KB minified (3 KB gzipped).
+- An unknown `projection` name now throws `react-simple-maps: unknown projection
+  "…"` listing the valid names, instead of `… is not a function`.
+- Added `"sideEffects": false`, so bundlers can drop the zoom code when only
+  core components are imported from the root. In a test app, the root import of
+  `ComposableMap`, `Geographies` and `Geography` went from 88 KB to 75 KB
+  minified. `react-simple-maps/core` is still smaller (37 KB), because
+  `d3-zoom` pulls in `d3-transition`, which bundlers must keep.
+- Removed `d3-color` and `d3-interpolate` from `dependencies`. The library never
+  imported them; `d3-zoom` still installs them as its own dependencies.
 - React 16.8 and 17 are no longer tested. They remain in the peer range for v5 and
   should keep working, but v6 will require React 18 or newer.
 - Added CI that runs the type-check and tests on React 18 and 19, and checks the
