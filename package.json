@@ -32,6 +32,7 @@
     "build:types": "tsc -p tsconfig.build.json",
     "watch": "rollup -cw",
     "test": "vitest",
+    "test:ci": "vitest run --coverage",
     "test:types": "bash scripts/smoke-types.sh",
     "prepublishOnly": "npm run build"
   },

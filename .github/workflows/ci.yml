@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: React ${{ matrix.react }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 16.8 and 17 are in the v5 peer range but no longer tested; v6 requires >=18.
+        react: [18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: matrix.react != 19
+        run: >-
+          npm install --no-save --no-audit --no-fund
+          react@${{ matrix.react }} react-dom@${{ matrix.react }}
+          @types/react@${{ matrix.react }} @types/react-dom@${{ matrix.react }}
+      - run: npx tsc --noEmit
+      - run: npm run test:ci
+      # Builds, packs and type-checks the tarball in a clean consumer project.
+      - if: matrix.react == 19
+        run: npm run test:types

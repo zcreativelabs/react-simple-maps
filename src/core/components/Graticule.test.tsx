@@ -7,15 +7,18 @@ import { geoMercator } from "d3-geo"
 
 const mockProjection = geoMercator().scale(100).translate([0, 0])
 
-const GraticuleWithContext = (
-  props: React.ComponentProps<typeof Graticule>
-) => (
+// forwardRef so the ref reaches the component on React 18, where `ref` is
+// not passed through props like it is on React 19.
+const GraticuleWithContext = React.forwardRef<
+  React.ComponentRef<typeof Graticule>,
+  React.ComponentPropsWithoutRef<typeof Graticule>
+>((props, ref) => (
   <svg>
     <MapProvider projection={mockProjection} width={960} height={600}>
-      <Graticule {...props} />
+      <Graticule {...props} ref={ref} />
     </MapProvider>
   </svg>
-)
+))
 
 describe("Graticule", () => {
   it("renders a path element", () => {

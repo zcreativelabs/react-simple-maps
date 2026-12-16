@@ -7,15 +7,18 @@ import { geoMercator } from "d3-geo"
 
 const mockProjection = geoMercator().scale(100).translate([0, 0])
 
-const AnnotationWithContext = (
-  props: React.ComponentProps<typeof Annotation>
-) => (
+// forwardRef so the ref reaches the component on React 18, where `ref` is
+// not passed through props like it is on React 19.
+const AnnotationWithContext = React.forwardRef<
+  React.ComponentRef<typeof Annotation>,
+  React.ComponentPropsWithoutRef<typeof Annotation>
+>((props, ref) => (
   <svg>
     <MapProvider projection={mockProjection} width={960} height={600}>
-      <Annotation {...props} />
+      <Annotation {...props} ref={ref} />
     </MapProvider>
   </svg>
-)
+))
 
 describe("Annotation", () => {
   it("renders a group element", () => {

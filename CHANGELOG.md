@@ -1,6 +1,14 @@
 
 # Changelog
 
+## Unreleased
+
+- React 16.8 and 17 are no longer tested. They remain in the peer range for v5 and
+  should keep working, but v6 will require React 18 or newer.
+- Added CI that runs the type-check and tests on React 18 and 19, and checks the
+  published package.
+- Added a status line and notes for AI assistants and v3 users to the README.
+
 ## v5.0.6 2026-12-15
 
 - Fixed importing the library from a Next.js server component failing with
