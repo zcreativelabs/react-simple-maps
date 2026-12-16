@@ -21,6 +21,8 @@
   `ComposableMap`, `Geographies` and `Geography` went from 88 KB to 75 KB
   minified. `react-simple-maps/core` is still smaller (37 KB), because
   `d3-zoom` pulls in `d3-transition`, which bundlers must keep.
+- Removed `d3-color` and `d3-interpolate` from `dependencies`. The library never
+  imported them; `d3-zoom` still installs them as its own dependencies.
 - React 16.8 and 17 are no longer tested. They remain in the peer range for v5 and
   should keep working, but v6 will require React 18 or newer.
 - Added CI that runs the type-check and tests on React 18 and 19, and checks the
