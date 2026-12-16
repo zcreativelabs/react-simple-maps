@@ -16,6 +16,11 @@
   and `Geography` shrank by about 8.7 KB minified (3 KB gzipped).
 - An unknown `projection` name now throws `react-simple-maps: unknown projection
   "…"` listing the valid names, instead of `… is not a function`.
+- Added `"sideEffects": false`, so bundlers can drop the zoom code when only
+  core components are imported from the root. In a test app, the root import of
+  `ComposableMap`, `Geographies` and `Geography` went from 88 KB to 75 KB
+  minified. `react-simple-maps/core` is still smaller (37 KB), because
+  `d3-zoom` pulls in `d3-transition`, which bundlers must keep.
 - React 16.8 and 17 are no longer tested. They remain in the peer range for v5 and
   should keep working, but v6 will require React 18 or newer.
 - Added CI that runs the type-check and tests on React 18 and 19, and checks the
