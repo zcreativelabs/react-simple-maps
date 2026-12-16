@@ -5,6 +5,7 @@ import {
   prepareMesh,
   prepareFeatures,
   isString,
+  shallowEqual,
 } from "./utils"
 
 describe("getCoords", () => {
@@ -158,5 +159,48 @@ describe("isString", () => {
     expect(
       isString([{ type: "FeatureCollection", features: [] }] as any)
     ).toBe(false)
+  })
+})
+
+describe("shallowEqual", () => {
+  const a = { id: 1 }
+  const b = { id: 2 }
+
+  it("is true for identical values", () => {
+    expect(shallowEqual(a, a)).toBe(true)
+    expect(shallowEqual("x", "x")).toBe(true)
+    expect(shallowEqual(NaN, NaN)).toBe(true)
+  })
+
+  it("compares arrays by element identity", () => {
+    expect(shallowEqual([a, b], [a, b])).toBe(true)
+    expect(shallowEqual([a, b], [b, a])).toBe(false)
+    expect(shallowEqual([a], [a, b])).toBe(false)
+    expect(shallowEqual([{ id: 1 }], [{ id: 1 }])).toBe(false)
+  })
+
+  it("compares objects by own value identity", () => {
+    const features = [a, b]
+    expect(
+      shallowEqual(
+        { type: "FeatureCollection", features },
+        { type: "FeatureCollection", features }
+      )
+    ).toBe(true)
+    expect(
+      shallowEqual(
+        { type: "FeatureCollection", features },
+        { type: "FeatureCollection", features: [a, b] }
+      )
+    ).toBe(false)
+    expect(shallowEqual({ x: 1 }, { y: 1 })).toBe(false)
+    expect(shallowEqual({ x: 1 }, { x: 1, y: 2 })).toBe(false)
+  })
+
+  it("is false across types", () => {
+    expect(shallowEqual("a", "b")).toBe(false)
+    expect(shallowEqual("a", { a: 1 })).toBe(false)
+    expect(shallowEqual(null, {})).toBe(false)
+    expect(shallowEqual([a], { 0: a })).toBe(false)
   })
 })

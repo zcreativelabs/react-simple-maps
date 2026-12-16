@@ -3,6 +3,14 @@
 
 ## Unreleased
 
+- `useGeographies` / `Geographies` no longer download a URL again when
+  `parseGeographies` is a new function on every render. Only the parse runs again.
+- GeoJSON or TopoJSON passed as an object is now rendered on the first render,
+  including during server rendering, instead of after an effect.
+- Removed the `JSON.stringify` of `geography` on every render. Objects and arrays
+  are now compared one level deep, so new `[a, b]` or `{ type, features }`
+  literals are still not parsed again; data rebuilt deeply on every render is.
+- `parseGeographies` now runs during render, so it must not have side effects.
 - React 16.8 and 17 are no longer tested. They remain in the peer range for v5 and
   should keep working, but v6 will require React 18 or newer.
 - Added CI that runs the type-check and tests on React 18 and 19, and checks the

@@ -1,5 +1,5 @@
-import { useMemo, useState, useEffect } from "react"
-import type { Feature, Geometry, MultiLineString } from "geojson"
+import { useMemo, useState, useEffect, useRef } from "react"
+import type { GeoJsonObject } from "geojson"
 import { useMapContext } from "../components/MapProvider"
 import {
   fetchGeographies,
@@ -8,12 +8,25 @@ import {
   prepareFeatures,
   isString,
   prepareMesh,
+  shallowEqual,
 } from "../utils"
-import type { UseGeographiesProps, UseGeographiesReturn } from "../types"
+import type {
+  FetchResult,
+  UseGeographiesProps,
+  UseGeographiesReturn,
+} from "../types"
 
-interface GeographiesOutput {
-  geographies?: Feature<Geometry>[]
-  mesh?: { outline: MultiLineString; borders: MultiLineString } | null
+type RawGeography = FetchResult | GeoJsonObject | GeoJsonObject[]
+
+/**
+ * Returns the previous value while the new one is shallowly equal to it, so a
+ * fresh `[a, b]` or `{ type, features }` literal on every render keeps the
+ * same identity and doesn't trigger a re-parse.
+ */
+function useShallowStable<T>(value: T): T {
+  const ref = useRef(value)
+  if (!shallowEqual(ref.current, value)) ref.current = value
+  return ref.current
 }
 
 /**
@@ -21,9 +34,12 @@ interface GeographiesOutput {
  * behind `Geographies`; use it to render features without the wrapping `<g>`
  * or to read them for other purposes.
  *
- * URLs are fetched on the client only, so `geographies` is empty during
- * server rendering and until the request completes. A failed fetch is logged
- * to the console and leaves the previous result in place (empty on first load).
+ * GeoJSON or TopoJSON passed as an object is available on the first render,
+ * including during server rendering. URLs are fetched on the client only, so
+ * their `geographies` are empty during server rendering and until the request
+ * completes. When the URL changes, the previous result stays until the new one
+ * arrives. A failed fetch is logged to the console and leaves the previous
+ * result in place (empty on first load).
  *
  * @throws If called outside `ComposableMap` or `MapProvider`.
  */
@@ -32,59 +48,59 @@ export default function useGeographies({
   parseGeographies,
 }: UseGeographiesProps): UseGeographiesReturn {
   const { path } = useMapContext()
-  const [output, setOutput] = useState<GeographiesOutput>({})
+  const geo = useShallowStable(geography)
 
-  const geographyKey = isString(geography)
-    ? geography
-    : JSON.stringify(geography)
+  // Fetching depends only on the URL, so a new parseGeographies function on
+  // every render re-parses the data but never downloads it again.
+  const [fetched, setFetched] = useState<{
+    url: string
+    data: FetchResult
+  } | null>(null)
 
   useEffect(() => {
-    if (typeof window === "undefined") return
+    if (!isString(geo) || !geo) return
 
-    if (!geography) return
-
-    // Set by the cleanup when geography or parseGeographies changes (or on
-    // unmount), so a slower earlier response can't overwrite a newer one.
+    // Set by the cleanup when the URL changes (or on unmount), so a slower
+    // earlier response can't overwrite a newer one.
     let ignore = false
 
-    if (isString(geography)) {
-      fetchGeographies(geography).then((geos) => {
-        if (geos && !ignore) {
-          setOutput({
-            geographies: getFeatures(geos, parseGeographies),
-            mesh: getMesh(geos),
-          })
-        }
-      })
-    } else {
-      setOutput({
-        geographies: getFeatures(geography, parseGeographies),
-        mesh: getMesh(geography),
-      })
-    }
+    fetchGeographies(geo).then((data) => {
+      if (data && !ignore) setFetched({ url: geo, data })
+    })
 
     return () => {
       ignore = true
     }
-    // geography is intentionally omitted: it is compared by content via
-    // geographyKey below, since callers routinely pass a fresh array or
-    // object literal on every render (e.g. `geography={[a, b]}` in JSX),
-    // which would otherwise retrigger this effect and setOutput forever.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [geographyKey, parseGeographies])
+  }, [geo])
 
-  const { geographies, outline, borders } = useMemo(() => {
-    const preparedMesh = prepareMesh(
-      output.mesh?.outline,
-      output.mesh?.borders,
-      path
-    )
-    return {
-      geographies: prepareFeatures(output.geographies, path),
-      outline: preparedMesh.outline,
-      borders: preparedMesh.borders,
-    }
-  }, [output, path])
+  const current: RawGeography | undefined = isString(geo)
+    ? fetched?.url === geo
+      ? fetched.data
+      : undefined
+    : geo
+
+  // Until a URL has loaded (or after it failed, or for an empty string), keep
+  // showing the last data that was rendered.
+  const lastRaw = useRef<RawGeography | undefined>(undefined)
+  const raw = current ?? lastRaw.current
+  useEffect(() => {
+    lastRaw.current = raw
+  })
+
+  const features = useMemo(
+    () => (raw ? getFeatures(raw, parseGeographies) : undefined),
+    [raw, parseGeographies]
+  )
+  const mesh = useMemo(() => (raw ? getMesh(raw) : null), [raw])
+
+  const geographies = useMemo(
+    () => prepareFeatures(features, path),
+    [features, path]
+  )
+  const { outline, borders } = useMemo(
+    () => prepareMesh(mesh?.outline, mesh?.borders, path),
+    [mesh, path]
+  )
 
   return { geographies, outline, borders }
 }
