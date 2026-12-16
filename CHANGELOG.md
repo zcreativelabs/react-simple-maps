@@ -11,6 +11,11 @@
   are now compared one level deep, so new `[a, b]` or `{ type, features }`
   literals are still not parsed again; data rebuilt deeply on every render is.
 - `parseGeographies` now runs during render, so it must not have side effects.
+- Smaller bundles: `d3-geo` is now imported by name, so bundlers can drop the
+  parts the library doesn't use. A test app using `ComposableMap`, `Geographies`
+  and `Geography` shrank by about 8.7 KB minified (3 KB gzipped).
+- An unknown `projection` name now throws `react-simple-maps: unknown projection
+  "…"` listing the valid names, instead of `… is not a function`.
 - React 16.8 and 17 are no longer tested. They remain in the peer range for v5 and
   should keep working, but v6 will require React 18 or newer.
 - Added CI that runs the type-check and tests on React 18 and 19, and checks the
